@@ -37,4 +37,32 @@ export type {
   PaymentIntentConfirmParams,
   PaymentIntentListParams,
 } from './types/paymentIntent'
+export type {
+  Customer,
+  CustomerCreateParams,
+  CustomerUpdateParams,
+  CustomerListParams,
+} from './types/customer'
+export type {
+  PaymentMethod,
+  PaymentMethodType,
+  PaymentMethodCard,
+  PaymentMethodCreateParams,
+  PaymentMethodUpdateParams,
+  PaymentMethodAttachParams,
+  PaymentMethodListParams,
+} from './types/paymentMethod'
+export type {
+  Refund,
+  RefundStatus,
+  RefundReason,
+  RefundCreateParams,
+  RefundListParams,
+} from './types/refund'
+export type {
+  Dispute,
+  DisputeStatus,
+  DisputeListParams,
+} from './types/dispute'
 export type { ListResponse, ListQuery, Metadata } from './types/common'
+export type { ApiListPromise } from './pagination'

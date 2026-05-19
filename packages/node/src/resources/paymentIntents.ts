@@ -2,6 +2,7 @@
 // operationIds (paymentIntents.create, etc.) → method names here.
 
 import type { HttpClient } from '../HttpClient'
+import { makeApiListPromise, stripNullish, type ApiListPromise } from '../pagination'
 import type { ListResponse } from '../types/common'
 import type {
   PaymentIntent,
@@ -81,19 +82,20 @@ export class PaymentIntentsResource {
     })
   }
 
-  // Single-page list. Auto-pagination iterator (`for await`) lands in
-  // Session C2.
-  list(params: PaymentIntentListParams = {}): Promise<ListResponse<PaymentIntent>> {
-    return this.http.request<ListResponse<PaymentIntent>>({
-      method: 'GET',
-      path: '/v1/payment_intents',
-      query: {
-        limit: params.limit,
-        starting_after: params.starting_after,
-        ending_before: params.ending_before,
-        customer: params.customer,
-        status: params.status,
-      },
-    })
+  // Hybrid list: await it for a single page (same as before), or
+  // `for await (const pi of client.paymentIntents.list({...}))` to walk
+  // all pages. See src/pagination.ts.
+  list(params: PaymentIntentListParams = {}): ApiListPromise<PaymentIntent> {
+    const filters = stripNullish(params)
+    return makeApiListPromise<PaymentIntent>(({ starting_after }) =>
+      this.http.request<ListResponse<PaymentIntent>>({
+        method: 'GET',
+        path: '/v1/payment_intents',
+        query: {
+          ...filters,
+          ...(starting_after !== undefined ? { starting_after } : {}),
+        },
+      }),
+    )
   }
 }

@@ -26,4 +26,15 @@ export default defineConfig([
     splitting: false,
     minify: false,
   },
+  {
+    // Type declarations only — emitted to dist/types/. package.json's
+    // `types` field + the `types` condition in `exports` both point here.
+    entry: ['src/index.ts'],
+    format: 'esm',
+    outDir: 'dist/types',
+    dts: { only: true },
+    sourcemap: false,
+    splitting: false,
+    minify: false,
+  },
 ])

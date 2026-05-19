@@ -28,6 +28,27 @@ const intent = await devpay.paymentIntents.create({
 console.log(intent.id, intent.status)
 ```
 
+## Customers and saved cards
+
+```ts
+const customer = await devpay.customers.create({
+  email: 'jane@example.com',
+  name: 'Jane Doe',
+})
+
+// Walk every customer with auto-pagination — only one page in memory at a time.
+for await (const c of devpay.customers.list({})) {
+  console.log(c.id, c.email)
+}
+
+// Or collect a bounded slice (limit is required — prevents accidental OOM):
+const first50 = await devpay.customers.list({}).autoPagingToArray({ limit: 50 })
+```
+
+The same pagination shape works on every list endpoint: `paymentIntents.list`,
+`paymentMethods.list`, `refunds.list`, `disputes.list`. Awaiting the call still
+returns a single page if that's all you need.
+
 ## Webhook signature verification
 
 ```ts

@@ -6,7 +6,11 @@
 //   await devpay.paymentIntents.create({ amount: 999, currency: 'rsd' })
 
 import { HttpClient } from './HttpClient'
+import { CustomersResource } from './resources/customers'
+import { DisputesResource } from './resources/disputes'
 import { PaymentIntentsResource } from './resources/paymentIntents'
+import { PaymentMethodsResource } from './resources/paymentMethods'
+import { RefundsResource } from './resources/refunds'
 import { constructEvent, type ConstructEventOptions, type WebhookEvent } from './webhooks'
 
 const DEFAULT_API_BASE = 'https://api.devpay.rs'
@@ -31,6 +35,10 @@ export interface DevpayOptions {
 
 export class Devpay {
   readonly paymentIntents: PaymentIntentsResource
+  readonly customers: CustomersResource
+  readonly paymentMethods: PaymentMethodsResource
+  readonly refunds: RefundsResource
+  readonly disputes: DisputesResource
   readonly webhooks: {
     constructEvent: (
       rawBody: string | Buffer,
@@ -64,6 +72,10 @@ export class Devpay {
     })
 
     this.paymentIntents = new PaymentIntentsResource(http)
+    this.customers = new CustomersResource(http)
+    this.paymentMethods = new PaymentMethodsResource(http)
+    this.refunds = new RefundsResource(http)
+    this.disputes = new DisputesResource(http)
     this.webhooks = { constructEvent }
   }
 }

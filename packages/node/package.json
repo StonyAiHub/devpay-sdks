@@ -43,6 +43,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:integration": "node -e \"if (!String(process.env.DEVPAY_SANDBOX_API_KEY||'').startsWith('sk_test_')) { console.error('Refusing to run integration tests: DEVPAY_SANDBOX_API_KEY must start with sk_test_'); process.exit(1) }\" && jest --runInBand --testPathIgnorePatterns=/node_modules/ --testPathPattern=/test/integration/",
     "lint": "eslint src test --max-warnings 0",
     "prepublishOnly": "npm run build && npm test"
   },
