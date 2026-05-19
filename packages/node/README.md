@@ -1,21 +1,23 @@
-# devpay (Node.js SDK)
+# platico — Node.js SDK for DevPay
 
 Official Node.js SDK for the DevPay payment API.
 
-> **Status:** Early development. Not yet published to npm.
+> **Status:** v0.1.0 — initial release. API surface stable enough to integrate against; minor versions may include breaking changes until v1.0.
 
 ## Install
 
 ```bash
-npm install devpay
+npm install platico
 ```
 
 Requires Node.js 18 or newer. Zero runtime dependencies.
 
+> **Naming note:** The npm package is `platico`; the exported class is `Devpay`. This is a temporary inconsistency during a brand transition — the class will be renamed in a future release. Behavior is identical.
+
 ## Quickstart
 
 ```ts
-import Devpay from 'devpay'
+import Devpay from 'platico'
 
 const devpay = new Devpay(process.env.DEVPAY_API_KEY!)
 
@@ -53,7 +55,7 @@ returns a single page if that's all you need.
 
 ```ts
 import express from 'express'
-import Devpay from 'devpay'
+import Devpay from 'platico'
 
 const devpay = new Devpay(process.env.DEVPAY_API_KEY!)
 const app = express()
@@ -102,6 +104,29 @@ new Devpay(apiKey, {
 - Retries attempt only on `5xx`, `429`, and network errors. Never on `4xx`.
 
 Report security issues to security@devpay.rs. See [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
+
+## Supply-chain trust
+
+From v0.1.1 onward, every published version of `platico` ships with a [npm provenance](https://docs.npmjs.com/generating-provenance-statements) attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. The first release (v0.1.0) was published manually from a maintainer's laptop and does not carry provenance — that's a known one-off limitation of npm's provenance system (it requires CI / OIDC context).
+
+To verify what you installed:
+
+```bash
+npm install platico
+npm audit signatures
+```
+
+The expected output for any provenance-attested version is a green check confirming the on-disk tarball matches the published attestation. A mismatch is a strong signal of tampering — open an issue and stop using the SDK until resolved.
+
+What we promise and enforce:
+
+- **`--ignore-scripts` in CI** — no transitive dependency's `postinstall` runs during our build. Reduces the supply-chain attack surface dramatically.
+- **No `postinstall` / `preinstall` / `prepare` / `prepack` in our `package.json`** — installing `platico` cannot execute arbitrary code beyond what you'd expect for a pure-JS library. Asserted in CI.
+- **Tarball file allowlist** — the published archive contains EXACTLY six files (`LICENSE`, `README.md`, `package.json`, `dist/cjs/index.cjs`, `dist/esm/index.js`, `dist/types/index.d.ts`). Asserted in CI before every publish.
+- **Zero runtime dependencies** — `platico` imports only Node's built-ins (`fetch`, `crypto`). No transitive surface to audit.
+- **Pinned GitHub Actions** — every workflow `uses:` pins a full commit SHA, not a floating `@v3` tag.
+
+Detailed posture in [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
 
 ## License
 

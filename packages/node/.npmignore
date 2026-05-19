@@ -9,8 +9,11 @@ examples/
 node_modules/
 coverage/
 tsconfig.json
+tsconfig.examples.json
 tsup.config.ts
 jest.config.ts
+jest.config.cjs
+scripts/
 .eslintrc*
 .prettier*
 *.log

@@ -1,0 +1,115 @@
+name: Publish — Node SDK
+
+# Only triggers on tags of the form `node-v*`. Fork PRs cannot create
+# tags on this repo. Branch protection + tag ruleset (configured in
+# the repo settings runbook) further restrict who can create the tag.
+#
+# We deliberately do NOT add `workflow_dispatch` — it would let anyone
+# with `contents: write` trigger publish from the GitHub UI, widening
+# the attack surface beyond the tag-only path.
+on:
+  push:
+    tags:
+      - 'node-v*'
+
+# OIDC is required for npm provenance attestation. `id-token: write`
+# is the minimum needed; we don't grant `contents: write` (no commits
+# back to the repo).
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # GitHub Environment with required reviewers. The workflow PAUSES
+    # at the first step that runs inside the environment until a human
+    # approves in the GitHub UI. A leaked tag-push permission alone
+    # cannot ship a malicious package without ALSO bypassing this gate.
+    environment: production-publish
+    defaults:
+      run:
+        working-directory: packages/node
+    steps:
+      - name: Checkout (no persisted credentials)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 20 with npm registry
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: packages/node/package-lock.json
+
+      - name: Assert clean working tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree not clean at tag commit. Refusing to publish."
+            git status --short
+            exit 1
+          fi
+
+      - name: Assert tag matches package.json version
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#node-v}"
+          PKG_VERSION="$(jq -r .version package.json)"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag (${TAG_VERSION}) ≠ package.json version (${PKG_VERSION}). Refusing to publish."
+            exit 1
+          fi
+          echo "Tag and package.json version match: ${PKG_VERSION}"
+
+      - name: Assert repository.url matches this repo
+        run: |
+          set -euo pipefail
+          REPO_URL="$(jq -r .repository.url package.json)"
+          EXPECTED="https://github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$REPO_URL" != "$EXPECTED" ]; then
+            echo "::error::package.json#repository.url (${REPO_URL}) ≠ expected (${EXPECTED}). Provenance attestation would fail."
+            exit 1
+          fi
+
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Forbid postinstall/preinstall/prepare/prepack in package.json
+        run: |
+          jq -e '.scripts | (has("postinstall") or has("preinstall") or has("prepare") or has("prepack")) | not' package.json > /dev/null
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Clean build
+        run: |
+          rm -rf dist
+          npm run build
+
+      - name: Verify tarball contents
+        run: |
+          npm pack --dry-run --json > /tmp/pack.json
+          node scripts/verify-tarball.mjs /tmp/pack.json
+
+      - name: npm audit (fail on HIGH/CRITICAL)
+        run: npm audit --omit=dev --audit-level=high
+
+      # Publish path:
+      # - If npm Trusted Publishers is configured for `platico` (recommended),
+      #   the OIDC token from `id-token: write` is exchanged automatically.
+      #   No NPM_TOKEN secret is consulted, and the env block below is a
+      #   no-op safety net.
+      # - If Trusted Publishers is NOT yet configured, the NPM_TOKEN secret
+      #   (Automation token, scoped to `platico` only) is used to authenticate.
+      # Either way `--provenance` attaches a Sigstore attestation linking
+      # the tarball to this exact workflow run + commit SHA.
+      - name: Publish to npm with provenance
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

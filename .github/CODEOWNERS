@@ -14,6 +14,8 @@
 /packages/*/go.mod                                  @StonyAiHub
 /packages/*/go.sum                                  @StonyAiHub
 .github/workflows/publish-*.yml                     @StonyAiHub
+.github/workflows/ci-*.yml                          @StonyAiHub
+.github/dependabot.yml                              @StonyAiHub
 
 # Default fallback — every file matches this last entry. Owners get
 # auto-review-requested on any PR even when no more specific path matches.

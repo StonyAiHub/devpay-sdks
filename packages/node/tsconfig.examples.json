@@ -1,0 +1,19 @@
+{
+  "// description": "Compiles examples/ against the built dist/types/index.d.ts as if the merchant had `npm install platico` and imported from it. Catches drift between examples and the public API. Not used for the published build.",
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "es2020",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "platico": ["./dist/types/index.d.ts"]
+    }
+  },
+  "include": ["examples/*.ts"],
+  "// exclude-rationale": "03-webhook-handler.ts depends on express. We do NOT add express as a devDep just to type-check this one example — express's transitive deps carry 8 known vulns (dev-only; never ship to consumers). The example IS still in the repo and READS correctly; we just don't compile-check it here. Realistic merchant code is shown as-is.",
+  "exclude": ["examples/03-webhook-handler.ts"]
+}

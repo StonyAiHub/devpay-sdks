@@ -1,0 +1,109 @@
+name: CI — Node SDK
+
+# IMPORTANT: `on: pull_request` (NOT `pull_request_target`) so fork PRs
+# run in their fork's permission context and cannot access repo secrets.
+# This workflow declares zero secrets anyway — it must remain hermetic.
+on:
+  pull_request:
+    paths:
+      - 'packages/node/**'
+      - '.github/workflows/ci-node.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/node/**'
+      - '.github/workflows/ci-node.yml'
+
+# Least-privilege at the workflow level. Every job inherits this and
+# can only widen if it MUST (we don't here).
+permissions:
+  contents: read
+
+# Cancel in-flight runs on the same PR / branch when a newer push lands.
+# Saves CI minutes; not a security control.
+concurrency:
+  group: ci-node-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/node
+    steps:
+      # Pinned to commit SHA (not @v4) so a malicious mutable tag swap
+      # cannot affect us. Renovate / Dependabot can suggest SHA bumps.
+      - name: Checkout (no persisted credentials)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 20
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: packages/node/package-lock.json
+
+      - name: Credential-paste scan (sk_test/sk_live/whsec)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          matches=$(grep -rEn 'sk_(test|live)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}' \
+                 --include='*.ts' --include='*.js' --include='*.mjs' --include='*.json' \
+                 --include='*.md' --include='*.yml' \
+                 packages/ .github/ README.md SECURITY.md 2>/dev/null \
+             | grep -v '<your-' | grep -v 'sk_test_x[^a-zA-Z0-9_]' || true)
+          if [ -n "$matches" ]; then
+            echo "::error::Credential-shaped string committed."
+            echo "$matches"
+            exit 1
+          fi
+          echo "No credential-shaped strings found."
+
+      - name: Forbid large files (>5 MB, outside node_modules/.git/dist)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          big=$(find . -type f -size +5M \
+            -not -path './node_modules/*' \
+            -not -path './.git/*' \
+            -not -path './packages/*/dist/*' \
+            -not -path './packages/*/node_modules/*' 2>/dev/null || true)
+          if [ -n "$big" ]; then
+            echo "::error::Files >5 MB committed:"
+            echo "$big"
+            exit 1
+          fi
+
+      # --ignore-scripts blocks ALL transitive lifecycle scripts during
+      # install. None of our devDeps need them; this cuts the
+      # supply-chain attack surface during dependency installation.
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Forbid postinstall/preinstall/prepare/prepack in package.json
+        run: |
+          jq -e '.scripts | (has("postinstall") or has("preinstall") or has("prepare") or has("prepack")) | not' package.json > /dev/null
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify tarball contents
+        run: |
+          npm pack --dry-run --json > /tmp/pack.json
+          node scripts/verify-tarball.mjs /tmp/pack.json
+
+      - name: Examples compile against built types
+        run: npx tsc -p tsconfig.examples.json
+
+      - name: npm audit (fail on HIGH/CRITICAL)
+        run: npm audit --omit=dev --audit-level=high

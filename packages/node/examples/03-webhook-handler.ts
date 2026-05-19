@@ -1,0 +1,66 @@
+// Example 3 — Webhook handler.
+//
+// A minimal Express endpoint that verifies the incoming webhook signature
+// and dispatches on event type. The #1 footgun for webhook verification
+// is body parsing — `express.json()` re-serializes the JSON and breaks
+// the HMAC. Use `express.raw({ type: 'application/json' })` for the
+// webhook route ONLY.
+//
+// Set DEVPAY_API_KEY + DEVPAY_WEBHOOK_SECRET, then:
+//   npx tsx examples/03-webhook-handler.ts
+//
+// Point your DevPay dashboard webhook at http://localhost:4242/webhooks/devpay.
+
+import express, { type Request, type Response } from 'express'
+import Devpay from 'platico'
+
+const apiKey = process.env.DEVPAY_API_KEY
+const webhookSecret = process.env.DEVPAY_WEBHOOK_SECRET
+if (!apiKey || !webhookSecret) {
+  throw new Error('Set DEVPAY_API_KEY and DEVPAY_WEBHOOK_SECRET.')
+}
+
+const devpay = new Devpay(apiKey)
+const app = express()
+
+app.post(
+  '/webhooks/devpay',
+  // CRITICAL: raw — not json. The SDK needs the exact request bytes.
+  express.raw({ type: 'application/json' }),
+  (req: Request, res: Response) => {
+    try {
+      const event = devpay.webhooks.constructEvent(
+        req.body as Buffer,
+        req.header('Devpay-Signature') ?? '',
+        webhookSecret,
+      )
+
+      // Verified — safe to act on.
+      switch (event.type) {
+        case 'payment_intent.succeeded':
+          console.log(`Paid: ${event.data.object.id}`)
+          break
+        case 'charge.refunded':
+          console.log(`Refunded: ${event.data.object.id}`)
+          break
+        case 'charge.dispute.created':
+          console.warn(`Dispute opened on ${event.data.object.payment_intent}`)
+          break
+        default:
+          console.log(`Event ${event.type} acknowledged`)
+      }
+
+      res.sendStatus(200)
+    } catch (err: unknown) {
+      // Signature mismatch / stale timestamp / malformed header.
+      // Do NOT log the request body or signature — they may carry PII.
+      const message = err instanceof Error ? err.message : 'unknown'
+      console.error(`Webhook rejected: ${message}`)
+      res.sendStatus(400)
+    }
+  },
+)
+
+app.listen(4242, () => {
+  console.log('Webhook receiver listening on :4242')
+})

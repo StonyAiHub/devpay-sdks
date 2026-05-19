@@ -1,0 +1,36 @@
+# Dependabot — security updates only.
+#
+# Routine version bumps (Renovate-style) are not auto-opened — they
+# create churn without clear payoff and dilute attention on the
+# security-only PRs that actually matter for the supply chain.
+#
+# This config opens PRs ONLY when a high-severity CVE is detected in
+# a direct or transitive dependency. The default `npm audit` already
+# runs in CI on every PR and fails on HIGH/CRITICAL; Dependabot is
+# the proactive complement (open a fix PR before the audit even fires).
+
+version: 2
+updates:
+  # Node SDK package.
+  - package-ecosystem: npm
+    directory: /packages/node
+    schedule:
+      interval: daily
+    # `open-pull-requests-limit: 0` disables PR-opening for routine
+    # version bumps. The security-updates path is enabled by default
+    # for every entry and is NOT subject to this limit. So this entry
+    # means: "only open security-update PRs, never routine bumps."
+    open-pull-requests-limit: 0
+    labels:
+      - security
+      - npm
+
+  # GitHub Actions used by our workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    labels:
+      - security
+      - github-actions

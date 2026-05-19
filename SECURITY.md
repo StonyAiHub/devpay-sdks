@@ -18,13 +18,47 @@ The current major version of each SDK receives security updates. Previous majors
 
 ## Supply-chain attestation
 
-Every published SDK package ships with [npm package provenance](https://docs.npmjs.com/generating-provenance-statements) (Node), [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (Python — when shipped), and equivalent verifiable-build mechanisms for other languages. Verify on install:
+Every published SDK package (from v0.1.1 onward) ships with [npm package provenance](https://docs.npmjs.com/generating-provenance-statements) — a Sigstore attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. Equivalent verifiable-build mechanisms apply to PyPI / RubyGems / Go module proxy when those SDKs ship in Phase 5.
+
+### How consumers verify
 
 ```bash
-npm install devpay --foreground-scripts  # provenance verified
+npm install platico
+npm audit signatures
 ```
 
-See the per-package README for details.
+A green check means the on-disk tarball matches the published attestation. A mismatch is a strong tampering signal — open an issue and stop using the SDK until resolved.
+
+The single exception is `platico@0.1.0` — published manually from a maintainer's laptop before CI was wired up. Provenance attaches to a workflow's OIDC token; laptop publishes have no OIDC context. The 0.1.0 release is therefore unattested. Every subsequent release IS attested.
+
+### Publishing posture
+
+| Control | Enforcement |
+|---|---|
+| Publish workflow | Only triggers on `node-v*` tag pushes (no `workflow_dispatch`, no manual UI trigger). |
+| GitHub Environment gate | Publish workflow pauses at the publish step until a maintainer approves in the GitHub UI. Even a stolen tag-push token cannot ship without a human-in-the-loop approval. |
+| Branch protection on `main` | Required PR + 1 approval + Code Owners review + linear history. Admin-bypass disabled. |
+| Tag protection | Only repo admins can create `node-v*` tags. |
+| npm authentication | npm Trusted Publishers (OIDC-based, tokenless) is the preferred path. Fallback: per-package npm Automation token, 90-day rotation, scoped to `platico` only. |
+| GitHub Actions pinning | Every third-party Action pinned to a full commit SHA, not a floating tag. Renovate / Dependabot can suggest SHA bumps via PR. |
+| `--ignore-scripts` on all CI installs | Blocks transitive `postinstall` execution during dependency installation. |
+| Tarball allowlist | The published archive contains EXACTLY six files (`LICENSE`, `README.md`, `package.json`, `dist/cjs/index.cjs`, `dist/esm/index.js`, `dist/types/index.d.ts`). Asserted in CI before every publish via `scripts/verify-tarball.mjs`. |
+| Source map exclusion | No `.map` files in the published tarball. |
+| Provenance attestation | `npm publish --provenance` on every workflow-driven release. |
+| Reproducible builds | Pinned Node version (20) + pinned devDependencies + committed `package-lock.json`. Same inputs → same outputs. |
+
+### Account-compromise recovery
+
+If the maintainer's npm or GitHub account is compromised:
+
+1. **Revoke the npm Automation token** at https://www.npmjs.com/settings/<user>/tokens.
+2. **Rotate the maintainer's npm + GitHub password** + 2FA secret.
+3. **Audit the package's published versions** at https://www.npmjs.com/package/platico — look for any version you don't recognize. If any: `npm deprecate platico@<bad-version> "Compromised — do not install"`.
+4. **Reset the GitHub Environment reviewers** and the `production-publish` configuration.
+5. **Open a security advisory** at https://github.com/StonyAiHub/devpay-sdks/security/advisories/new for any version believed compromised.
+6. **Mass-notify** affected merchants via the support channel.
+
+Migrating to a `@platico` npm organization with two admin humans (audit trail + bus factor) is on the C-series follow-up list.
 
 ## In-scope
 

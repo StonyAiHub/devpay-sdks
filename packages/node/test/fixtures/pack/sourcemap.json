@@ -1,0 +1,23 @@
+[
+  {
+    "id": "platico@0.1.0",
+    "name": "platico",
+    "version": "0.1.0",
+    "size": 15000,
+    "unpackedSize": 85000,
+    "shasum": "stub",
+    "integrity": "sha512-stub",
+    "filename": "platico-0.1.0.tgz",
+    "files": [
+      { "path": "LICENSE", "size": 284, "mode": 420 },
+      { "path": "README.md", "size": 3008, "mode": 420 },
+      { "path": "dist/cjs/index.cjs", "size": 22604, "mode": 420 },
+      { "path": "dist/cjs/index.cjs.map", "size": 4000, "mode": 420 },
+      { "path": "dist/esm/index.js", "size": 20372, "mode": 420 },
+      { "path": "dist/types/index.d.ts", "size": 13853, "mode": 420 },
+      { "path": "package.json", "size": 1967, "mode": 420 }
+    ],
+    "entryCount": 7,
+    "bundled": []
+  }
+]
