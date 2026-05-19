@@ -1,0 +1,17 @@
+# What ships to npm = dist/ + README + LICENSE (configured in package.json
+# "files" field, which is the authoritative allowlist). .npmignore here is
+# defense in depth — if "files" is ever loosened, this still excludes the
+# common offenders.
+
+src/
+test/
+examples/
+node_modules/
+coverage/
+tsconfig.json
+tsup.config.ts
+jest.config.ts
+.eslintrc*
+.prettier*
+*.log
+.env*

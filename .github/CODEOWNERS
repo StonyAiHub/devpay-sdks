@@ -1,0 +1,20 @@
+# CODEOWNERS
+#
+# Owners listed here are auto-requested for review on PRs touching these
+# paths AND their approval is REQUIRED to merge when combined with branch
+# protection rules (which we configure on GitHub).
+#
+# Especially sensitive files — supply-chain critical:
+/shared/openapi.json                                @StonyAiHub
+/packages/*/package.json                            @StonyAiHub
+/packages/*/package-lock.json                       @StonyAiHub
+/packages/*/pyproject.toml                          @StonyAiHub
+/packages/*/Gemfile                                 @StonyAiHub
+/packages/*/Gemfile.lock                            @StonyAiHub
+/packages/*/go.mod                                  @StonyAiHub
+/packages/*/go.sum                                  @StonyAiHub
+.github/workflows/publish-*.yml                     @StonyAiHub
+
+# Default fallback — every file matches this last entry. Owners get
+# auto-review-requested on any PR even when no more specific path matches.
+*                                                   @StonyAiHub
