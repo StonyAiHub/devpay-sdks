@@ -80,6 +80,6 @@ The initial public release as `platico` on npm; class was still named
 - No source maps in the published tarball.
 - Build artifact set frozen by an allowlist verified at publish time.
 
-[Unreleased]: https://github.com/StonyAiHub/devpay-sdks/compare/node-v0.2.0...HEAD
-[0.2.0]: https://github.com/StonyAiHub/devpay-sdks/releases/tag/node-v0.2.0
-[0.1.0]: https://github.com/StonyAiHub/devpay-sdks/releases/tag/node-v0.1.0
+[Unreleased]: https://github.com/StonyAiHub/platico-sdks/compare/node-v0.2.0...HEAD
+[0.2.0]: https://github.com/StonyAiHub/platico-sdks/releases/tag/node-v0.2.0
+[0.1.0]: https://github.com/StonyAiHub/platico-sdks/releases/tag/node-v0.1.0

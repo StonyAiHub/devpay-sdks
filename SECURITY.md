@@ -55,7 +55,7 @@ If the maintainer's npm or GitHub account is compromised:
 2. **Rotate the maintainer's npm + GitHub password** + 2FA secret.
 3. **Audit the package's published versions** at https://www.npmjs.com/package/platico — look for any version you don't recognize. If any: `npm deprecate platico@<bad-version> "Compromised — do not install"`.
 4. **Reset the GitHub Environment reviewers** and the `production-publish` configuration.
-5. **Open a security advisory** at https://github.com/StonyAiHub/devpay-sdks/security/advisories/new for any version believed compromised.
+5. **Open a security advisory** at https://github.com/StonyAiHub/platico-sdks/security/advisories/new for any version believed compromised.
 6. **Mass-notify** affected merchants via the support channel.
 
 Migrating to a `@platico` npm organization with two admin humans (audit trail + bus factor) is on the C-series follow-up list.

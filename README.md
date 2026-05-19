@@ -7,7 +7,7 @@ Official server-side SDKs for the [Platico](https://platico.rs) payment API. Pla
 | Node.js | [`platico`](https://www.npmjs.com/package/platico) (npm) | ✅ v0.2.0 |
 | Python | `platico` (PyPI) | Planned |
 | Ruby | `platico` (RubyGems) | Planned |
-| Go | `github.com/StonyAiHub/devpay-sdks/packages/go` | Planned |
+| Go | `github.com/StonyAiHub/platico-sdks/packages/go` | Planned |
 
 The Node SDK lives in [`packages/node`](./packages/node).
 

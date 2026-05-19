@@ -101,7 +101,7 @@ new Platico(apiKey, {
 - Auto-generated `Idempotency-Key` headers on every mutating request; same key sent on every retry.
 - Retries attempt only on `5xx`, `429`, and network errors. Never on `4xx`.
 
-Report security issues to security@platico.rs. See [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
+Report security issues to security@platico.rs. See [SECURITY.md](https://github.com/StonyAiHub/platico-sdks/blob/main/SECURITY.md).
 
 ## Supply-chain trust
 
@@ -124,7 +124,7 @@ What we promise and enforce:
 - **Zero runtime dependencies** — `platico` imports only Node's built-ins (`fetch`, `crypto`). No transitive surface to audit.
 - **Pinned GitHub Actions** — every workflow `uses:` pins a full commit SHA, not a floating `@v3` tag.
 
-Detailed posture in [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
+Detailed posture in [SECURITY.md](https://github.com/StonyAiHub/platico-sdks/blob/main/SECURITY.md).
 
 ## License
 
