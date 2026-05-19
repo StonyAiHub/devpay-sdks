@@ -1,4 +1,4 @@
-// Error class hierarchy for the DevPay SDK.
+// Error class hierarchy for the Platico SDK.
 //
 // Two parallel families:
 //   1. SDK / API errors — thrown by HTTP calls. Consumers `instanceof`-check
@@ -16,7 +16,7 @@
 //     can correlate without the consumer logging the raw request.
 //   - We preserve enough structure to be useful but no more.
 
-export interface DevpayErrorInfo {
+export interface PlaticoErrorInfo {
   readonly type?: string
   readonly code?: string
   readonly declineCode?: string
@@ -43,7 +43,7 @@ export class ApiError extends SdkError {
   readonly statusCode: number | undefined
   readonly requestId: string | undefined
 
-  constructor(message: string, info: DevpayErrorInfo = {}) {
+  constructor(message: string, info: PlaticoErrorInfo = {}) {
     super(message)
     this.type = info.type
     this.code = info.code
@@ -93,7 +93,7 @@ export class RateLimitError extends ApiError {
   override readonly name = 'RateLimitError'
   readonly retryAfter: number | undefined
 
-  constructor(message: string, info: DevpayErrorInfo & { retryAfter?: number } = {}) {
+  constructor(message: string, info: PlaticoErrorInfo & { retryAfter?: number } = {}) {
     super(message, info)
     this.retryAfter = info.retryAfter
   }

@@ -1,7 +1,7 @@
 // Webhook signature verification helper.
 //
-// Devpay-Signature header format:
-//   Devpay-Signature: t=<unix_timestamp>,v1=<hex hmac-sha256>
+// Platico-Signature header format:
+//   Platico-Signature: t=<unix_timestamp>,v1=<hex hmac-sha256>
 //
 // Verification steps (matches src/services/webhookSigning.ts in the
 // backend repo):
@@ -61,7 +61,7 @@ function parseHeader(header: string): { t: number; v1: string } {
   }
   if (t === undefined || !Number.isFinite(t) || !v1 || v1.length === 0) {
     throw new WebhookMalformedHeaderError(
-      'Devpay-Signature header is missing or malformed. Expected `t=<unix>,v1=<hex>`.',
+      'Platico-Signature header is missing or malformed. Expected `t=<unix>,v1=<hex>`.',
     )
   }
   return { t, v1 }
@@ -100,7 +100,7 @@ export function constructEvent(
   options: ConstructEventOptions = {},
 ): WebhookEvent {
   if (typeof signatureHeader !== 'string' || signatureHeader.length === 0) {
-    throw new WebhookMalformedHeaderError('Devpay-Signature header is required.')
+    throw new WebhookMalformedHeaderError('Platico-Signature header is required.')
   }
   if (typeof secret !== 'string' || secret.length === 0) {
     throw new WebhookMalformedHeaderError('Webhook secret is required.')

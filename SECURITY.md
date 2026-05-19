@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security vulnerabilities to **security@devpay.rs**. Do not open public GitHub issues for security reports.
+Please report security vulnerabilities to **security@platico.rs**. Do not open public GitHub issues for security reports.
 
 We commit to:
 
@@ -18,7 +18,7 @@ The current major version of each SDK receives security updates. Previous majors
 
 ## Supply-chain attestation
 
-Every published SDK package (from v0.1.1 onward) ships with [npm package provenance](https://docs.npmjs.com/generating-provenance-statements) — a Sigstore attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. Equivalent verifiable-build mechanisms apply to PyPI / RubyGems / Go module proxy when those SDKs ship in Phase 5.
+Every published SDK package (from v0.2.1 onward) ships with [npm package provenance](https://docs.npmjs.com/generating-provenance-statements) — a Sigstore attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. Equivalent verifiable-build mechanisms apply to PyPI / RubyGems / Go module proxy when those SDKs ship in Phase 5.
 
 ### How consumers verify
 
@@ -29,7 +29,7 @@ npm audit signatures
 
 A green check means the on-disk tarball matches the published attestation. A mismatch is a strong tampering signal — open an issue and stop using the SDK until resolved.
 
-The single exception is `platico@0.1.0` — published manually from a maintainer's laptop before CI was wired up. Provenance attaches to a workflow's OIDC token; laptop publishes have no OIDC context. The 0.1.0 release is therefore unattested. Every subsequent release IS attested.
+The exceptions are `platico@0.1.0` and `@0.2.0` — both published manually from a maintainer's laptop. Provenance attaches to a workflow's OIDC token; laptop publishes have no OIDC context. These releases are therefore unattested. v0.1.0 is deprecated; v0.2.0 is the current pre-workflow release. Every subsequent release IS attested.
 
 ### Publishing posture
 
@@ -68,5 +68,5 @@ Migrating to a `@platico` npm organization with two admin humans (audit trail + 
 
 ## Out of scope
 
-- The DevPay backend API itself (security@devpay.rs covers both — same channel, different scope)
+- The Platico backend API itself (security@platico.rs covers both — same channel, different scope)
 - Third-party dependencies (report to the upstream maintainer)

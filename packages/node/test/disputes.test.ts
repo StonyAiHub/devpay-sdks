@@ -1,6 +1,6 @@
 // Disputes resource — retrieve / list. Read-only surface.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 
 const originalFetch = globalThis.fetch
 let mockedFetch: jest.Mock
@@ -19,8 +19,8 @@ function ok(body: unknown): Response {
   })
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 function lastCall() {
@@ -31,7 +31,7 @@ function lastCall() {
 describe('Disputes resource', () => {
   test('retrieve — GET /v1/disputes/:id, no Idempotency-Key on read', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'dp_1', object: 'dispute' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const d = await dp.disputes.retrieve('dp_1')
     expect(d.id).toBe('dp_1')
     const { url, init, headers } = lastCall()
@@ -44,7 +44,7 @@ describe('Disputes resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/disputes' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.disputes.list({ status: 'needs_response', payment_intent: 'pi_1' })
     const { url } = lastCall()
     expect(url.search).toBe('?status=needs_response&payment_intent=pi_1')
@@ -54,7 +54,7 @@ describe('Disputes resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/disputes' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.disputes.list({})
     const { init, headers } = lastCall()
     expect(init.method).toBe('GET')

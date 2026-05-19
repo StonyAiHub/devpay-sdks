@@ -1,6 +1,6 @@
 // Refunds resource — create / retrieve / list.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 
 const originalFetch = globalThis.fetch
 let mockedFetch: jest.Mock
@@ -19,8 +19,8 @@ function ok(body: unknown): Response {
   })
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 function lastCall() {
@@ -31,7 +31,7 @@ function lastCall() {
 describe('Refunds resource', () => {
   test('create — POST /v1/refunds with body + auto Idempotency-Key', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 're_1', object: 'refund' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const r = await dp.refunds.create({
       payment_intent: 'pi_1',
       amount: 500,
@@ -49,7 +49,7 @@ describe('Refunds resource', () => {
 
   test('retrieve — GET /v1/refunds/:id', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 're_1', object: 'refund' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.refunds.retrieve('re_1')
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/refunds/re_1')
@@ -60,7 +60,7 @@ describe('Refunds resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/refunds' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.refunds.list({ payment_intent: 'pi_42', limit: 25 })
     const { url } = lastCall()
     expect(url.search).toBe('?payment_intent=pi_42&limit=25')

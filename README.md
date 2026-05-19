@@ -1,12 +1,12 @@
-# DevPay SDKs
+# Platico SDKs
 
-Official server-side SDKs for the [DevPay](https://devpay.rs) payment API.
+Official server-side SDKs for the [Platico](https://platico.rs) payment API. Platico is the developer-first payment platform for Serbia and the Western Balkans.
 
 | Language | Package | Status |
 |---|---|---|
-| Node.js | `devpay` (npm) | 🚧 In development |
-| Python | `devpay` (PyPI) | Planned |
-| Ruby | `devpay` (RubyGems) | Planned |
+| Node.js | [`platico`](https://www.npmjs.com/package/platico) (npm) | ✅ v0.2.0 |
+| Python | `platico` (PyPI) | Planned |
+| Ruby | `platico` (RubyGems) | Planned |
 | Go | `github.com/StonyAiHub/devpay-sdks/packages/go` | Planned |
 
 The Node SDK lives in [`packages/node`](./packages/node).
@@ -14,9 +14,9 @@ The Node SDK lives in [`packages/node`](./packages/node).
 ## Repository structure
 
 ```
-devpay-sdks/
+platico-sdks/
   packages/
-    node/                       # Node.js SDK (npm: "devpay")
+    node/                       # Node.js SDK (npm: "platico")
     python/                     # Python SDK (PyPI) — planned
     ruby/                       # Ruby SDK (RubyGems) — planned
     go/                         # Go SDK — planned

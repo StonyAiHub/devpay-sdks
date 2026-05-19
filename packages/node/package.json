@@ -1,17 +1,15 @@
 {
   "name": "platico",
-  "version": "0.1.0",
-  "description": "Official Node.js SDK for the DevPay payment API. Stripe-shaped, zero runtime dependencies, Node 18+.",
+  "version": "0.2.0",
+  "description": "Official Node.js SDK for the Platico payment API. Stripe-shaped, zero runtime dependencies, Node 18+.",
   "keywords": [
     "platico",
-    "devpay",
     "payments",
     "serbia",
     "balkans",
     "card-payments",
     "rsd",
-    "stripe-like",
-    "allsecure"
+    "stripe-like"
   ],
   "homepage": "https://github.com/StonyAiHub/devpay-sdks/tree/main/packages/node",
   "repository": {
@@ -21,7 +19,7 @@
   },
   "bugs": {
     "url": "https://github.com/StonyAiHub/devpay-sdks/issues",
-    "email": "support@devpay.rs"
+    "email": "support@platico.rs"
   },
   "license": "SEE LICENSE IN LICENSE",
   "sideEffects": false,

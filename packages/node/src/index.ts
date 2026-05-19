@@ -1,12 +1,12 @@
 // Public surface.
 
-export { Devpay, default } from './Devpay'
-export type { DevpayOptions } from './Devpay'
+export { Platico, default } from './Platico'
+export type { PlaticoOptions } from './Platico'
 
 export { constructEvent } from './webhooks'
 export type { ConstructEventOptions, WebhookEvent } from './webhooks'
 
-// Resources (mostly for type imports — the instance lives on Devpay)
+// Resources (mostly for type imports — the instance lives on Platico)
 export type { PerCallOptions } from './resources/paymentIntents'
 
 // Error types — consumers `instanceof`-check these to route on failure.

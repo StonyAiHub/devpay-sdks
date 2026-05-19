@@ -1,8 +1,8 @@
-# platico — Node.js SDK for DevPay
+# platico — Node.js SDK
 
-Official Node.js SDK for the DevPay payment API.
+Official Node.js SDK for the Platico payment API. Stripe-shaped, zero runtime dependencies, Node 18+.
 
-> **Status:** v0.1.0 — initial release. API surface stable enough to integrate against; minor versions may include breaking changes until v1.0.
+> **Status:** v0.2.0 — initial public release. API surface stable enough to integrate against; minor versions may include breaking changes until v1.0.
 
 ## Install
 
@@ -12,16 +12,14 @@ npm install platico
 
 Requires Node.js 18 or newer. Zero runtime dependencies.
 
-> **Naming note:** The npm package is `platico`; the exported class is `Devpay`. This is a temporary inconsistency during a brand transition — the class will be renamed in a future release. Behavior is identical.
-
 ## Quickstart
 
 ```ts
-import Devpay from 'platico'
+import Platico from 'platico'
 
-const devpay = new Devpay(process.env.DEVPAY_API_KEY!)
+const platico = new Platico(process.env.PLATICO_API_KEY!)
 
-const intent = await devpay.paymentIntents.create({
+const intent = await platico.paymentIntents.create({
   amount: 999, // minor units — 9.99 RSD
   currency: 'rsd',
   description: 'Order #4581',
@@ -33,18 +31,18 @@ console.log(intent.id, intent.status)
 ## Customers and saved cards
 
 ```ts
-const customer = await devpay.customers.create({
+const customer = await platico.customers.create({
   email: 'jane@example.com',
   name: 'Jane Doe',
 })
 
 // Walk every customer with auto-pagination — only one page in memory at a time.
-for await (const c of devpay.customers.list({})) {
+for await (const c of platico.customers.list({})) {
   console.log(c.id, c.email)
 }
 
 // Or collect a bounded slice (limit is required — prevents accidental OOM):
-const first50 = await devpay.customers.list({}).autoPagingToArray({ limit: 50 })
+const first50 = await platico.customers.list({}).autoPagingToArray({ limit: 50 })
 ```
 
 The same pagination shape works on every list endpoint: `paymentIntents.list`,
@@ -55,22 +53,22 @@ returns a single page if that's all you need.
 
 ```ts
 import express from 'express'
-import Devpay from 'platico'
+import Platico from 'platico'
 
-const devpay = new Devpay(process.env.DEVPAY_API_KEY!)
+const platico = new Platico(process.env.PLATICO_API_KEY!)
 const app = express()
 
 // IMPORTANT: webhooks need the RAW request body. Body parsers re-serialize
 // JSON, which breaks the HMAC. Use express.raw for the webhook route only.
 app.post(
-  '/webhooks/devpay',
+  '/webhooks/platico',
   express.raw({ type: 'application/json' }),
   (req, res) => {
     try {
-      const event = devpay.webhooks.constructEvent(
+      const event = platico.webhooks.constructEvent(
         req.body, // Buffer or string of EXACT bytes
-        req.header('Devpay-Signature') ?? '',
-        process.env.DEVPAY_WEBHOOK_SECRET!,
+        req.header('Platico-Signature') ?? '',
+        process.env.PLATICO_WEBHOOK_SECRET!,
       )
       // event is parsed and verified — safe to act on
       console.log(event.type, event.data.object)
@@ -87,8 +85,8 @@ app.post(
 ## Configuration
 
 ```ts
-new Devpay(apiKey, {
-  apiBase: 'https://api.devpay.rs', // default
+new Platico(apiKey, {
+  apiBase: 'https://api.platico.rs', // default
   timeout: 30_000, // ms, default
   maxNetworkRetries: 3, // retries on 5xx / 429 / network errors only
   telemetry: false, // opt-in only
@@ -103,11 +101,11 @@ new Devpay(apiKey, {
 - Auto-generated `Idempotency-Key` headers on every mutating request; same key sent on every retry.
 - Retries attempt only on `5xx`, `429`, and network errors. Never on `4xx`.
 
-Report security issues to security@devpay.rs. See [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
+Report security issues to security@platico.rs. See [SECURITY.md](https://github.com/StonyAiHub/devpay-sdks/blob/main/SECURITY.md).
 
 ## Supply-chain trust
 
-From v0.1.1 onward, every published version of `platico` ships with a [npm provenance](https://docs.npmjs.com/generating-provenance-statements) attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. The first release (v0.1.0) was published manually from a maintainer's laptop and does not carry provenance — that's a known one-off limitation of npm's provenance system (it requires CI / OIDC context).
+From v0.2.1 onward, every published version of `platico` ships with a [npm provenance](https://docs.npmjs.com/generating-provenance-statements) attestation linking the tarball to the exact GitHub Actions workflow run + commit SHA that built it. The 0.1.x and 0.2.0 releases were published manually from a maintainer's laptop and do not carry provenance — that's a known one-off limitation of npm's provenance system (it requires CI / OIDC context).
 
 To verify what you installed:
 

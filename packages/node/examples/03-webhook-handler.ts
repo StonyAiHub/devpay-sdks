@@ -6,32 +6,32 @@
 // the HMAC. Use `express.raw({ type: 'application/json' })` for the
 // webhook route ONLY.
 //
-// Set DEVPAY_API_KEY + DEVPAY_WEBHOOK_SECRET, then:
+// Set PLATICO_API_KEY + PLATICO_WEBHOOK_SECRET, then:
 //   npx tsx examples/03-webhook-handler.ts
 //
-// Point your DevPay dashboard webhook at http://localhost:4242/webhooks/devpay.
+// Point your Platico dashboard webhook at http://localhost:4242/webhooks/platico.
 
 import express, { type Request, type Response } from 'express'
-import Devpay from 'platico'
+import Platico from 'platico'
 
-const apiKey = process.env.DEVPAY_API_KEY
-const webhookSecret = process.env.DEVPAY_WEBHOOK_SECRET
+const apiKey = process.env.PLATICO_API_KEY
+const webhookSecret = process.env.PLATICO_WEBHOOK_SECRET
 if (!apiKey || !webhookSecret) {
-  throw new Error('Set DEVPAY_API_KEY and DEVPAY_WEBHOOK_SECRET.')
+  throw new Error('Set PLATICO_API_KEY and PLATICO_WEBHOOK_SECRET.')
 }
 
-const devpay = new Devpay(apiKey)
+const platico = new Platico(apiKey)
 const app = express()
 
 app.post(
-  '/webhooks/devpay',
+  '/webhooks/platico',
   // CRITICAL: raw — not json. The SDK needs the exact request bytes.
   express.raw({ type: 'application/json' }),
   (req: Request, res: Response) => {
     try {
-      const event = devpay.webhooks.constructEvent(
+      const event = platico.webhooks.constructEvent(
         req.body as Buffer,
-        req.header('Devpay-Signature') ?? '',
+        req.header('Platico-Signature') ?? '',
         webhookSecret,
       )
 

@@ -40,7 +40,7 @@ describe('verify-tarball.mjs', () => {
     const r = runVerifier('extra-file.json')
     expect(r.code).not.toBe(0)
     expect(r.stderr).toContain('::error::')
-    expect(r.stderr).toContain('src/Devpay.ts')
+    expect(r.stderr).toContain('src/Platico.ts')
   })
 
   test('oversized fixture: exits non-zero with size complaint', () => {

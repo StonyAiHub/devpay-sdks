@@ -2,24 +2,24 @@
 // against a real local backend. Runs against `dist/esm/index.js` so what
 // we test is what would publish.
 //
-//   DEVPAY_SANDBOX_API_KEY=sk_test_... \
-//   DEVPAY_SANDBOX_API_BASE=http://localhost:3000 \
+//   PLATICO_SANDBOX_API_KEY=sk_test_... \
+//   PLATICO_SANDBOX_API_BASE=http://localhost:3000 \
 //   node scripts/smoke-c2.mjs
 
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
-import { Devpay, ApiError } from '../dist/esm/index.js'
+import { Platico, ApiError } from '../dist/esm/index.js'
 
-const KEY = process.env.DEVPAY_SANDBOX_API_KEY
-const BASE = process.env.DEVPAY_SANDBOX_API_BASE ?? 'http://localhost:3000'
+const KEY = process.env.PLATICO_SANDBOX_API_KEY
+const BASE = process.env.PLATICO_SANDBOX_API_BASE ?? 'http://localhost:3000'
 
 if (!KEY || !KEY.startsWith('sk_test_')) {
-  console.error('DEVPAY_SANDBOX_API_KEY must start with sk_test_. Refusing to run.')
+  console.error('PLATICO_SANDBOX_API_KEY must start with sk_test_. Refusing to run.')
   process.exit(1)
 }
 
-const devpay = new Devpay(KEY, { apiBase: BASE })
+const platico = new Platico(KEY, { apiBase: BASE })
 
 let pass = 0
 let fail = 0
@@ -42,7 +42,7 @@ async function main() {
   // ---- 1. SDK construction + HTTPS-rejection sanity (offline) ----
   console.log('[1] Client construction')
   try {
-    new Devpay('sk_test_x', { apiBase: 'http://example.com' })
+    new Platico('sk_test_x', { apiBase: 'http://example.com' })
     expect('rejects non-loopback http:// apiBase', false, 'should have thrown')
   } catch (err) {
     expect('rejects non-loopback http:// apiBase', err && err.name === 'SdkConfigurationError')
@@ -53,7 +53,7 @@ async function main() {
   const email = `sdk-smoke-${randomUUID()}@example.com`
   let customer
   try {
-    customer = await devpay.customers.create({
+    customer = await platico.customers.create({
       email,
       name: 'Smoke Tester',
       metadata: { smoke: 'c2' },
@@ -69,19 +69,19 @@ async function main() {
     process.exit(1)
   }
 
-  const got = await devpay.customers.retrieve(customer.id)
+  const got = await platico.customers.retrieve(customer.id)
   expect('customers.retrieve roundtrips', got.id === customer.id && got.email === email)
 
-  const updated = await devpay.customers.update(customer.id, { name: 'Smoke Tester Updated' })
+  const updated = await platico.customers.update(customer.id, { name: 'Smoke Tester Updated' })
   expect('customers.update applied', updated.name === 'Smoke Tester Updated')
 
   // Auto-pagination — bounded collect via the filter
-  const slice = await devpay.customers.list({ email }).autoPagingToArray({ limit: 5 })
+  const slice = await platico.customers.list({ email }).autoPagingToArray({ limit: 5 })
   expect('customers.list email-filter finds ours', slice.some((c) => c.id === customer.id))
 
   // for-await traversal (single page since email is unique)
   let iterCount = 0
-  for await (const c of devpay.customers.list({ email })) {
+  for await (const c of platico.customers.list({ email })) {
     iterCount++
     expect(`customers.list[${iterCount}].id type`, typeof c.id === 'string')
   }
@@ -89,7 +89,7 @@ async function main() {
 
   // ---- 3. PaymentMethods list (empty or non-empty either is fine) ----
   console.log('\n[3] PaymentMethods resource (list only — token flow needs payment.js)')
-  const pmPage = await devpay.paymentMethods.list({ limit: 5 })
+  const pmPage = await platico.paymentMethods.list({ limit: 5 })
   expect('paymentMethods.list returns list envelope', pmPage.object === 'list')
   expect('paymentMethods.list.data is array', Array.isArray(pmPage.data))
 
@@ -97,7 +97,7 @@ async function main() {
   console.log('\n[4] PaymentIntents resource (create + list)')
   let pi
   try {
-    pi = await devpay.paymentIntents.create({
+    pi = await platico.paymentIntents.create({
       amount: 999,
       currency: 'rsd',
       description: 'C2 smoke',
@@ -115,7 +115,7 @@ async function main() {
   // few items to prove paging works; break early to avoid scanning the
   // entire sandbox dataset.
   let walked = 0
-  for await (const item of devpay.paymentIntents.list({ limit: 3 })) {
+  for await (const item of platico.paymentIntents.list({ limit: 3 })) {
     walked++
     if (walked >= 6) break
   }
@@ -123,20 +123,20 @@ async function main() {
 
   // ---- 5. Refunds list + cross-PI filter ----
   console.log('\n[5] Refunds resource (list only)')
-  const refundsPage = await devpay.refunds.list({ limit: 5 })
+  const refundsPage = await platico.refunds.list({ limit: 5 })
   expect('refunds.list returns list envelope', refundsPage.object === 'list')
 
   if (pi) {
-    const piRefunds = await devpay.refunds.list({ payment_intent: pi.id, limit: 1 })
+    const piRefunds = await platico.refunds.list({ payment_intent: pi.id, limit: 1 })
     expect('refunds.list payment_intent filter returns 0 (no refund yet)', piRefunds.data.length === 0)
   }
 
   // ---- 6. Disputes list + status filter ----
   console.log('\n[6] Disputes resource (list only)')
-  const disputesPage = await devpay.disputes.list({ limit: 5 })
+  const disputesPage = await platico.disputes.list({ limit: 5 })
   expect('disputes.list returns list envelope', disputesPage.object === 'list')
 
-  const needsResponse = await devpay.disputes.list({ status: 'needs_response', limit: 1 })
+  const needsResponse = await platico.disputes.list({ status: 'needs_response', limit: 1 })
   expect('disputes.list status filter accepted', needsResponse.object === 'list')
 
   // ---- 7. Error path — no api-key / Bearer leak in serialized error ----
@@ -144,7 +144,7 @@ async function main() {
   // Use a valid-format but nonexistent id. Backend regex is
   // ^cus_[a-z0-9]{20,40}$, so we need 20-40 lowercase alphanumeric chars.
   try {
-    await devpay.customers.retrieve('cus_aaaaaaaaaaaaaaaaaaaa')
+    await platico.customers.retrieve('cus_aaaaaaaaaaaaaaaaaaaa')
     expect('retrieving missing customer throws', false, 'no error thrown')
   } catch (err) {
     expect('throws ApiError', err instanceof ApiError)
@@ -163,7 +163,7 @@ async function main() {
   // ---- 8. Cleanup: soft-delete the smoke customer ----
   console.log('\n[8] Cleanup')
   if (customer) {
-    const deleted = await devpay.customers.del(customer.id)
+    const deleted = await platico.customers.del(customer.id)
     expect('customers.del returned deleted timestamp', typeof deleted.deleted === 'number')
   }
 

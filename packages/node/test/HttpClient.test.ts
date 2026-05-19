@@ -38,17 +38,17 @@ function makeResponse(
 function makeClient(overrides: Partial<{ apiKey: string; apiBase: string; maxNetworkRetries: number }> = {}) {
   return new HttpClient({
     apiKey: 'sk_test_supersecret_never_log_me_123456',
-    apiBase: 'https://api.devpay.rs',
+    apiBase: 'https://api.platico.rs',
     timeoutMs: 5000,
     maxNetworkRetries: 0,
-    userAgent: 'devpay-node/0.1.0 node/22',
+    userAgent: 'platico-node/0.2.0 node/22',
     ...overrides,
   })
 }
 
 describe('validateApiBase — HTTPS-only', () => {
   test('accepts https://', () => {
-    expect(() => validateApiBase('https://api.devpay.rs')).not.toThrow()
+    expect(() => validateApiBase('https://api.platico.rs')).not.toThrow()
   })
 
   test('accepts http://localhost', () => {
@@ -60,7 +60,7 @@ describe('validateApiBase — HTTPS-only', () => {
   })
 
   test('rejects http:// non-loopback', () => {
-    expect(() => validateApiBase('http://api.devpay.rs')).toThrow(SdkConfigurationError)
+    expect(() => validateApiBase('http://api.platico.rs')).toThrow(SdkConfigurationError)
   })
 
   test('rejects http://example.com (would leak API key in cleartext)', () => {
@@ -68,7 +68,7 @@ describe('validateApiBase — HTTPS-only', () => {
   })
 
   test('rejects ftp://', () => {
-    expect(() => validateApiBase('ftp://api.devpay.rs')).toThrow(SdkConfigurationError)
+    expect(() => validateApiBase('ftp://api.platico.rs')).toThrow(SdkConfigurationError)
   })
 
   test('rejects malformed url', () => {
@@ -82,7 +82,7 @@ describe('HttpClient constructor — config validation', () => {
       () =>
         new HttpClient({
           apiKey: '',
-          apiBase: 'https://api.devpay.rs',
+          apiBase: 'https://api.platico.rs',
           timeoutMs: 5000,
           maxNetworkRetries: 0,
           userAgent: 'x',
@@ -211,7 +211,7 @@ describe('Request headers', () => {
     await client.request({ method: 'GET', path: '/v1/payment_intents/pi_x' })
     const [, init] = mockedFetch.mock.calls[0] as [URL, RequestInit]
     const headers = new Headers(init.headers)
-    expect(headers.get('User-Agent')).toContain('devpay-node/')
+    expect(headers.get('User-Agent')).toContain('platico-node/')
     expect(headers.get('User-Agent')).toContain('node/')
   })
 })

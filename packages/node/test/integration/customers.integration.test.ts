@@ -1,5 +1,5 @@
 // Sandbox integration test — exercises the full Customer CRUD lifecycle
-// against a real backend. Gated on DEVPAY_SANDBOX_API_KEY; skipped when
+// against a real backend. Gated on PLATICO_SANDBOX_API_KEY; skipped when
 // unset so contributors without a sandbox key still get green CI.
 //
 // The npm `test:integration` script asserts the key starts with `sk_test_`
@@ -8,10 +8,10 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { Devpay } from '../../src/Devpay'
+import { Platico } from '../../src/Platico'
 
-const apiKey = process.env['DEVPAY_SANDBOX_API_KEY']
-const apiBase = process.env['DEVPAY_SANDBOX_API_BASE'] ?? 'http://localhost:3000'
+const apiKey = process.env['PLATICO_SANDBOX_API_KEY']
+const apiBase = process.env['PLATICO_SANDBOX_API_BASE'] ?? 'http://localhost:3000'
 
 const describeIfSandbox = apiKey && apiKey.startsWith('sk_test_') ? describe : describe.skip
 
@@ -21,7 +21,7 @@ describeIfSandbox('sandbox: customers CRUD roundtrip', () => {
   afterAll(async () => {
     if (!createdId || !apiKey) return
     try {
-      const dp = new Devpay(apiKey, { apiBase })
+      const dp = new Platico(apiKey, { apiBase })
       const c = await dp.customers.retrieve(createdId)
       if (c.deleted === null) {
         await dp.customers.del(createdId)
@@ -33,7 +33,7 @@ describeIfSandbox('sandbox: customers CRUD roundtrip', () => {
   })
 
   test('create → retrieve → update → list → delete', async () => {
-    const dp = new Devpay(apiKey!, { apiBase })
+    const dp = new Platico(apiKey!, { apiBase })
 
     // Use a uuid-suffixed email so parallel runs across machines don't
     // collide on a unique-email constraint (if the backend enforces one).

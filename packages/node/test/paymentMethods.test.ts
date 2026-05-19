@@ -1,6 +1,6 @@
 // PaymentMethods resource — request-shape + attach/detach + filters.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 
 const originalFetch = globalThis.fetch
 let mockedFetch: jest.Mock
@@ -19,8 +19,8 @@ function ok(body: unknown): Response {
   })
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 function lastCall() {
@@ -31,7 +31,7 @@ function lastCall() {
 describe('PaymentMethods resource', () => {
   test('create — POST /v1/payment_methods with token + auto Idempotency-Key', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_1', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const pm = await dp.paymentMethods.create({ type: 'card', card: { token: 'ix::abc' } })
     expect(pm.id).toBe('pm_1')
     const { url, init, headers } = lastCall()
@@ -43,7 +43,7 @@ describe('PaymentMethods resource', () => {
 
   test('retrieve — GET /v1/payment_methods/:id', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_1', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.retrieve('pm_1')
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/payment_methods/pm_1')
@@ -52,7 +52,7 @@ describe('PaymentMethods resource', () => {
 
   test('update — POST /v1/payment_methods/:id with metadata only', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_1', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.update('pm_1', { metadata: { order_id: '42' } })
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/payment_methods/pm_1')
@@ -61,7 +61,7 @@ describe('PaymentMethods resource', () => {
 
   test('attach — POST /v1/payment_methods/:id/attach with customer body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_1', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.attach('pm_1', { customer: 'cus_42' })
     const { url, init, headers } = lastCall()
     expect(url.pathname).toBe('/v1/payment_methods/pm_1/attach')
@@ -72,7 +72,7 @@ describe('PaymentMethods resource', () => {
 
   test('detach — POST /v1/payment_methods/:id/detach with empty body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_1', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.detach('pm_1')
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/payment_methods/pm_1/detach')
@@ -81,7 +81,7 @@ describe('PaymentMethods resource', () => {
 
   test('attach — path-injection defense', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pm_x', object: 'payment_method', type: 'card' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.attach('pm_x/../../bad', { customer: 'cus_1' })
     expect(lastCall().url.pathname).toBe('/v1/payment_methods/pm_x%2F..%2F..%2Fbad/attach')
   })
@@ -90,7 +90,7 @@ describe('PaymentMethods resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/payment_methods' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.list({ customer: 'cus_1', type: 'card', limit: 10 })
     const { url } = lastCall()
     expect(url.search).toBe('?customer=cus_1&type=card&limit=10')
@@ -100,7 +100,7 @@ describe('PaymentMethods resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/payment_methods' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentMethods.list({ customer: null as unknown as string })
     expect(lastCall().url.search).toBe('')
   })

@@ -2,7 +2,7 @@
 // Coverage of the 7 ops; deeper retry / auth / error tests live in
 // HttpClient.test.ts.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 
 const originalFetch = globalThis.fetch
 let mockedFetch: jest.Mock
@@ -21,8 +21,8 @@ function ok(body: unknown): Response {
   })
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 function lastCall() {
@@ -33,7 +33,7 @@ function lastCall() {
 describe('PaymentIntents resource', () => {
   test('create — POST /v1/payment_intents with body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const pi = await dp.paymentIntents.create({ amount: 999, currency: 'rsd' })
     expect(pi.id).toBe('pi_1')
     const { url, init } = lastCall()
@@ -44,14 +44,14 @@ describe('PaymentIntents resource', () => {
 
   test('create — custom idempotencyKey passes through', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.create({ amount: 999, currency: 'rsd' }, { idempotencyKey: 'order_4581' })
     expect(lastCall().headers.get('Idempotency-Key')).toBe('order_4581')
   })
 
   test('retrieve — GET /v1/payment_intents/:id, no body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_42', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const pi = await dp.paymentIntents.retrieve('pi_42')
     expect(pi.id).toBe('pi_42')
     const { url, init } = lastCall()
@@ -62,7 +62,7 @@ describe('PaymentIntents resource', () => {
 
   test('retrieve — encodes id (path-injection defense)', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_x', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.retrieve('pi_x/../../etc/passwd')
     const { url } = lastCall()
     // The slash and dots are percent-encoded; no traversal possible.
@@ -71,7 +71,7 @@ describe('PaymentIntents resource', () => {
 
   test('update — POST /v1/payment_intents/:id with partial body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.update('pi_1', { description: 'updated' })
     const { url, init } = lastCall()
     expect(url.toString()).toBe('https://api.example.com/v1/payment_intents/pi_1')
@@ -81,7 +81,7 @@ describe('PaymentIntents resource', () => {
 
   test('confirm — POST /v1/payment_intents/:id/confirm', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.confirm('pi_1', { payment_method_token: 'ix::test' })
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/payment_intents/pi_1/confirm')
@@ -90,7 +90,7 @@ describe('PaymentIntents resource', () => {
 
   test('capture — POST /v1/payment_intents/:id/capture with empty body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.capture('pi_1')
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/payment_intents/pi_1/capture')
@@ -99,7 +99,7 @@ describe('PaymentIntents resource', () => {
 
   test('cancel — POST /v1/payment_intents/:id/cancel with empty body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'pi_1', object: 'payment_intent' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.cancel('pi_1')
     const { url } = lastCall()
     expect(url.pathname).toBe('/v1/payment_intents/pi_1/cancel')
@@ -109,7 +109,7 @@ describe('PaymentIntents resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [{ id: 'pi_1', object: 'payment_intent' }], has_more: false, url: '/v1/payment_intents' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const page = await dp.paymentIntents.list({ limit: 5, status: 'succeeded' })
     expect(page.object).toBe('list')
     expect(page.data).toHaveLength(1)
@@ -122,7 +122,7 @@ describe('PaymentIntents resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/payment_intents' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.paymentIntents.list({ limit: 5 })
     const { url } = lastCall()
     expect(url.search).toBe('?limit=5')

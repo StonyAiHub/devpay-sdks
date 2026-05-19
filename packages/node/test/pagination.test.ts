@@ -1,7 +1,7 @@
 // Auto-pagination behavior. Exercises `for await`, autoPagingToArray,
 // awaited single-page (backwards-compat), and break-out semantics.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 import { SdkConfigurationError } from '../src/errors'
 
 const originalFetch = globalThis.fetch
@@ -21,8 +21,8 @@ function ok(body: unknown): Response {
   })
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 // Builds a customer page response.
@@ -38,7 +38,7 @@ function page(ids: string[], has_more: boolean) {
 describe('Auto-pagination (ApiListPromise)', () => {
   test('await returns the first page unchanged (backwards-compat)', async () => {
     mockedFetch.mockResolvedValueOnce(page(['cus_1', 'cus_2'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const first = await dp.customers.list({ limit: 2 })
     expect(first.object).toBe('list')
     expect(first.data).toHaveLength(2)
@@ -48,7 +48,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
 
   test('for-await walks one page when has_more=false', async () => {
     mockedFetch.mockResolvedValueOnce(page(['cus_1', 'cus_2'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const seen: string[] = []
     for await (const c of dp.customers.list({})) {
       seen.push(c.id)
@@ -62,7 +62,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
       .mockResolvedValueOnce(page(['cus_1', 'cus_2'], true))
       .mockResolvedValueOnce(page(['cus_3', 'cus_4'], true))
       .mockResolvedValueOnce(page(['cus_5'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const seen: string[] = []
     for await (const c of dp.customers.list({})) {
       seen.push(c.id)
@@ -81,7 +81,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
     mockedFetch
       .mockResolvedValueOnce(page(['cus_1', 'cus_2'], true))
       .mockResolvedValueOnce(page(['cus_3'], true))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     for await (const c of dp.customers.list({})) {
       if (c.id === 'cus_1') break
     }
@@ -92,7 +92,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
     mockedFetch
       .mockResolvedValueOnce(page(['cus_1', 'cus_2'], true))
       .mockResolvedValueOnce(page(['cus_3', 'cus_4'], true))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const arr = await dp.customers.list({}).autoPagingToArray({ limit: 3 })
     expect(arr.map((c) => c.id)).toEqual(['cus_1', 'cus_2', 'cus_3'])
     expect(mockedFetch).toHaveBeenCalledTimes(2)
@@ -100,7 +100,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
 
   test('autoPagingToArray rejects missing limit', async () => {
     mockedFetch.mockResolvedValueOnce(page(['cus_1'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await expect(
       dp.customers.list({}).autoPagingToArray({} as unknown as { limit: number }),
     ).rejects.toBeInstanceOf(SdkConfigurationError)
@@ -108,7 +108,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
 
   test('autoPagingToArray rejects non-positive limit', async () => {
     mockedFetch.mockResolvedValueOnce(page(['cus_1'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await expect(
       dp.customers.list({}).autoPagingToArray({ limit: 0 }),
     ).rejects.toBeInstanceOf(SdkConfigurationError)
@@ -116,7 +116,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
 
   test('iterator stops cleanly on empty page even if has_more=true', async () => {
     mockedFetch.mockResolvedValueOnce(page([], true))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const seen: string[] = []
     for await (const c of dp.customers.list({})) {
       seen.push(c.id)
@@ -127,7 +127,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
 
   test('hybrid object behaves as promise: .then chain works', async () => {
     mockedFetch.mockResolvedValueOnce(page(['cus_1'], false))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const result = await dp.customers
       .list({})
       .then((p) => p.data.map((c) => c.id))
@@ -152,7 +152,7 @@ describe('Auto-pagination (ApiListPromise)', () => {
           url: '/v1/payment_intents',
         }),
       )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const ids: string[] = []
     for await (const pi of dp.paymentIntents.list({})) {
       ids.push(pi.id)

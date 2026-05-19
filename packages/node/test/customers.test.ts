@@ -1,6 +1,6 @@
 // Customers resource — request-shape + path-encoding + idempotency-header tests.
 
-import { Devpay } from '../src/Devpay'
+import { Platico } from '../src/Platico'
 import { ApiError } from '../src/errors'
 
 const originalFetch = globalThis.fetch
@@ -29,8 +29,8 @@ function notFound(): Response {
   )
 }
 
-function makeDevpay(): Devpay {
-  return new Devpay('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
+function makePlatico(): Platico {
+  return new Platico('sk_test_x', { apiBase: 'https://api.example.com', maxNetworkRetries: 0 })
 }
 
 function lastCall() {
@@ -41,7 +41,7 @@ function lastCall() {
 describe('Customers resource', () => {
   test('create — POST /v1/customers with body + auto Idempotency-Key', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'cus_1', object: 'customer' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const cus = await dp.customers.create({ email: 'jane@example.com', name: 'Jane Doe' })
     expect(cus.id).toBe('cus_1')
     const { url, init, headers } = lastCall()
@@ -53,7 +53,7 @@ describe('Customers resource', () => {
 
   test('retrieve — GET /v1/customers/:id, no Idempotency-Key on read', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'cus_1', object: 'customer' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.customers.retrieve('cus_1')
     const { url, init, headers } = lastCall()
     expect(url.pathname).toBe('/v1/customers/cus_1')
@@ -64,7 +64,7 @@ describe('Customers resource', () => {
 
   test('retrieve — path-injection defense (id is URL-encoded)', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'cus_x', object: 'customer' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.customers.retrieve('cus_x/../../etc/passwd?injected=1')
     const { url } = lastCall()
     expect(url.pathname).toBe('/v1/customers/cus_x%2F..%2F..%2Fetc%2Fpasswd%3Finjected%3D1')
@@ -72,7 +72,7 @@ describe('Customers resource', () => {
 
   test('update — POST /v1/customers/:id with partial body', async () => {
     mockedFetch.mockResolvedValueOnce(ok({ id: 'cus_1', object: 'customer' }))
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.customers.update('cus_1', { name: 'New Name' })
     const { url, init } = lastCall()
     expect(url.pathname).toBe('/v1/customers/cus_1')
@@ -84,7 +84,7 @@ describe('Customers resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ id: 'cus_1', object: 'customer', deleted: 1778709600 }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     const cus = await dp.customers.del('cus_1')
     expect(cus.deleted).toBe(1778709600)
     const { url, init, headers } = lastCall()
@@ -98,7 +98,7 @@ describe('Customers resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/customers' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.customers.list({ limit: 5, email: 'jane@example.com' })
     const { url, init } = lastCall()
     expect(url.toString()).toBe(
@@ -111,7 +111,7 @@ describe('Customers resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/customers' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     await dp.customers.list({ include_deleted: false })
     expect(lastCall().url.search).toBe('?include_deleted=false')
   })
@@ -120,7 +120,7 @@ describe('Customers resource', () => {
     mockedFetch.mockResolvedValueOnce(
       ok({ object: 'list', data: [], has_more: false, url: '/v1/customers' }),
     )
-    const dp = makeDevpay()
+    const dp = makePlatico()
     // Plain-JS callers can bypass the TS types. The resource MUST strip
     // null before passing to HttpClient, otherwise it'd send literal "null".
     await dp.customers.list({ email: null as unknown as string, limit: 5 })
@@ -129,7 +129,7 @@ describe('Customers resource', () => {
 
   test('error — 404 throws ApiError with no api-key / Bearer leak', async () => {
     mockedFetch.mockResolvedValueOnce(notFound())
-    const dp = makeDevpay()
+    const dp = makePlatico()
     let err: unknown
     try {
       await dp.customers.retrieve('cus_missing')

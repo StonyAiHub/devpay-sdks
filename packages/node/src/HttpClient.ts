@@ -1,4 +1,4 @@
-// Thin HTTP layer for the DevPay SDK.
+// Thin HTTP layer for the Platico SDK.
 //
 // Zero runtime dependencies: native global `fetch` (Node 18+), stdlib
 // `AbortController` for timeouts, stdlib `crypto.randomUUID` for idempotency
