@@ -8,9 +8,11 @@
 import { HttpClient } from './HttpClient'
 import { CustomersResource } from './resources/customers'
 import { DisputesResource } from './resources/disputes'
+import { EventsResource } from './resources/events'
 import { PaymentIntentsResource } from './resources/paymentIntents'
 import { PaymentMethodsResource } from './resources/paymentMethods'
 import { RefundsResource } from './resources/refunds'
+import { WebhookEndpointsResource } from './resources/webhookEndpoints'
 import { constructEvent, type ConstructEventOptions, type WebhookEvent } from './webhooks'
 
 // NOTE: `api.platico.rs` is the long-term public default; the domain is
@@ -20,7 +22,7 @@ import { constructEvent, type ConstructEventOptions, type WebhookEvent } from '.
 const DEFAULT_API_BASE = 'https://api.platico.rs'
 const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_MAX_RETRIES = 3
-const SDK_VERSION = '0.2.0' // synced to package.json#version
+const SDK_VERSION = '0.3.0' // synced to package.json#version
 
 export interface PlaticoOptions {
   // Override the API base URL. Useful for sandbox URL overrides or local
@@ -43,6 +45,8 @@ export class Platico {
   readonly paymentMethods: PaymentMethodsResource
   readonly refunds: RefundsResource
   readonly disputes: DisputesResource
+  readonly events: EventsResource
+  readonly webhookEndpoints: WebhookEndpointsResource
   readonly webhooks: {
     constructEvent: (
       rawBody: string | Buffer,
@@ -80,6 +84,8 @@ export class Platico {
     this.paymentMethods = new PaymentMethodsResource(http)
     this.refunds = new RefundsResource(http)
     this.disputes = new DisputesResource(http)
+    this.events = new EventsResource(http)
+    this.webhookEndpoints = new WebhookEndpointsResource(http)
     this.webhooks = { constructEvent }
   }
 }
