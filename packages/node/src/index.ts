@@ -64,5 +64,13 @@ export type {
   DisputeStatus,
   DisputeListParams,
 } from './types/dispute'
+export type { Event, EventListParams } from './types/event'
+export type {
+  WebhookEndpoint,
+  WebhookEndpointStatus,
+  WebhookEndpointCreateParams,
+  WebhookEndpointUpdateParams,
+  WebhookEndpointListParams,
+} from './types/webhookEndpoint'
 export type { ListResponse, ListQuery, Metadata } from './types/common'
 export type { ApiListPromise } from './pagination'

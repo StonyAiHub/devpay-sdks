@@ -1,6 +1,6 @@
 {
   "name": "platico",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Official Node.js SDK for the Platico payment API. Stripe-shaped, zero runtime dependencies, Node 18+.",
   "keywords": [
     "platico",
