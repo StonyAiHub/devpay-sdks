@@ -1,0 +1,102 @@
+name: Publish — Python SDK
+
+# Only triggers on tags of the form `python-v*`. Fork PRs cannot create tags on
+# this repo. Branch protection + tag ruleset further restrict who creates tags.
+#
+# No `workflow_dispatch` — it would let anyone with `contents: write` trigger a
+# publish from the UI, widening the attack surface beyond the tag-only path.
+on:
+  push:
+    tags:
+      - 'python-v*'
+
+# OIDC is required for PyPI Trusted Publishing + PEP 740 attestations.
+# `id-token: write` is the minimum needed; no `contents: write`.
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # GitHub Environment with required reviewers — the workflow PAUSES until a
+    # human approves. A leaked tag-push permission alone cannot ship a package.
+    environment: production-publish
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - name: Checkout (no persisted credentials)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Assert clean working tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree not clean at tag commit. Refusing to publish."
+            git status --short
+            exit 1
+          fi
+
+      - name: Assert tag matches __version__
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#python-v}"
+          PKG_VERSION="$(python -c 'import re,pathlib; print(re.search(r"\"([^\"]+)\"", pathlib.Path("src/platico/_version.py").read_text()).group(1))')"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag (${TAG_VERSION}) ≠ __version__ (${PKG_VERSION}). Refusing to publish."
+            exit 1
+          fi
+          echo "Tag and __version__ match: ${PKG_VERSION}"
+
+      - name: Assert Repository URL matches this repo
+        run: |
+          set -euo pipefail
+          REPO_URL="$(python -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["urls"]["Repository"])')"
+          EXPECTED="https://github.com/${GITHUB_REPOSITORY}"
+          if [ "$REPO_URL" != "$EXPECTED" ]; then
+            echo "::error::pyproject Repository URL (${REPO_URL}) ≠ expected (${EXPECTED})."
+            exit 1
+          fi
+
+      - name: Forbid setup.py / install-time code
+        run: |
+          if [ -f setup.py ] || [ -f setup.cfg ]; then
+            echo "::error::setup.py/setup.cfg present — declarative build only."
+            exit 1
+          fi
+
+      - name: Install (pinned dev extras)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]'
+
+      - name: Lint + type check + tests
+        run: |
+          ruff check .
+          mypy --strict src
+          pytest
+
+      - name: Clean build
+        run: |
+          rm -rf dist build
+          python -m build
+
+      - name: Verify artifact (allowlist + size caps)
+        run: python scripts/verify_artifact.py
+
+      # PyPI Trusted Publishing (OIDC): no long-lived token. `attestations: true`
+      # attaches PEP 740 provenance linking the artifacts to this exact run + SHA.
+      - name: Publish to PyPI with attestations
+        uses: pypa/gh-action-pypi-publish@76f52bc884231f62b9a034ebfe128415bbaabdfc # v1.12.4
+        with:
+          packages-dir: packages/python/dist
+          attestations: true
+          print-hash: true

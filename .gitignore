@@ -1,6 +1,16 @@
 # Per-package build output
 packages/*/dist/
+packages/*/build/
 packages/*/node_modules/
+
+# Python
+packages/*/.venv/
+**/__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # IDE
 .vscode/

@@ -47,6 +47,25 @@ The exceptions are `platico@0.1.0` and `@0.2.0` — both published manually from
 | Provenance attestation | `npm publish --provenance` on every workflow-driven release. |
 | Reproducible builds | Pinned Node version (20) + pinned devDependencies + committed `package-lock.json`. Same inputs → same outputs. |
 
+### Python SDK specifics (`packages/python`)
+
+The Python SDK (`platico` on PyPI) mirrors the Node posture, with the PyPI-native equivalents:
+
+| Control | Enforcement |
+|---|---|
+| Publish trigger | Only `python-v*` tag pushes. No `workflow_dispatch`. |
+| GitHub Environment gate | `production-publish` — human approval required before upload. |
+| PyPI authentication | **Trusted Publishing (OIDC)** — tokenless. No long-lived PyPI API token exists to steal. |
+| Provenance | **PEP 740 attestations** (`attestations: true` via `pypa/gh-action-pypi-publish`) link each wheel/sdist to the exact workflow run + commit SHA. |
+| No install-time code | Declarative `hatchling` backend. CI fails if a `setup.py`/`setup.cfg` appears — installing `platico` cannot execute arbitrary code. |
+| Artifact allowlist | `scripts/verify_artifact.py` asserts the wheel contains only `platico/**` + `.dist-info`, ships `py.typed`, and the sdist carries only the source package + docs — no tests/examples/CI/scripts. Size-capped. Run in CI and before every publish. |
+| Zero runtime dependencies | Standard library only (`urllib`, `ssl`, `hmac`, `json`). `pip-audit` runs against a clean runtime install. |
+| TLS verification | Always-on certificate + hostname verification (`ssl.create_default_context()`); no option to disable. |
+| Reproducible builds | Pinned Python in CI, pinned dev extras in `pyproject.toml`, matrix-tested on the 3.9 floor and 3.13. |
+| GitHub Actions pinning | Every third-party Action pinned to a full commit SHA. |
+
+Consumers can verify a downloaded artifact's attestation against the published provenance once PyPI attestation verification tooling (`pip` / `twine`) is in their toolchain.
+
 ### Account-compromise recovery
 
 If the maintainer's npm or GitHub account is compromised:
