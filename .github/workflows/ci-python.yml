@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -135,3 +135,22 @@ jobs:
           print("Runtime dependencies:", runtime or "(none)")
           PY
           pip-audit --strict -r runtime-reqs.txt
+
+  # Single aggregate gate. Branch protection on `main` requires a check named
+  # `test`; the matrix above reports as `unit (3.9)` / `unit (3.13)`, which would
+  # never satisfy that exact name. This job depends on the whole matrix and emits
+  # the `test` check, so a Python-only PR can satisfy the required check without
+  # weakening the ruleset. (The Node workflow emits its own `test` for node PRs.)
+  test:
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: ${{ always() }}
+    steps:
+      - name: Require the Python matrix to pass
+        run: |
+          if [ "${{ needs.unit.result }}" != "success" ]; then
+            echo "::error::Python unit matrix did not pass (result=${{ needs.unit.result }})."
+            exit 1
+          fi
+          echo "All Python checks (3.9 + 3.13) passed."
