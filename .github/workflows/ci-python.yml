@@ -109,16 +109,29 @@ jobs:
       - name: Examples compile
         run: python -m compileall -q examples
 
-      # Audit the RUNTIME footprint only: install the built wheel into a clean
-      # env (platico has ZERO runtime deps) and audit that. The bootstrap
-      # toolchain (pip/setuptools/wheel) is upgraded to latest first so its own
-      # advisories don't masquerade as dependency vulnerabilities — what we gate
-      # on is anything `platico` itself pulls in (currently nothing).
-      - name: pip-audit (runtime install, fail on dependency vulnerabilities)
+      # Audit ONLY platico's runtime dependency closure — NOT the CI toolchain.
+      # We extract `Requires-Dist` (dev extras excluded) from the built wheel and
+      # audit exactly that set. platico declares ZERO runtime deps, so the audit
+      # set is empty and passes deterministically; if a runtime dep is ever
+      # added it gets audited from PyPI. (Auditing a whole venv instead would
+      # flag advisories in pip/pip-audit's own deps — toolchain noise, not ours.)
+      - name: pip-audit (runtime dependency closure)
         run: |
           set -euo pipefail
-          python -m venv /tmp/audit-env
-          /tmp/audit-env/bin/python -m pip install --upgrade pip setuptools wheel
-          /tmp/audit-env/bin/python -m pip install dist/*.whl
-          /tmp/audit-env/bin/python -m pip install pip-audit==2.7.3
-          /tmp/audit-env/bin/python -m pip_audit
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit==2.7.3
+          python - <<'PY'
+          import glob, zipfile, email
+          whl = sorted(glob.glob("dist/*.whl"))[-1]
+          with zipfile.ZipFile(whl) as z:
+              meta = [n for n in z.namelist() if n.endswith(".dist-info/METADATA")][0]
+              msg = email.message_from_bytes(z.read(meta))
+          runtime = [
+              d for d in (msg.get_all("Requires-Dist") or [])
+              if "extra ==" not in d and "; extra" not in d
+          ]
+          with open("runtime-reqs.txt", "w") as f:
+              f.write("\n".join(runtime))
+          print("Runtime dependencies:", runtime or "(none)")
+          PY
+          pip-audit --strict -r runtime-reqs.txt
