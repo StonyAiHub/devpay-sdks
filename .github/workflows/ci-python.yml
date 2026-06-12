@@ -1,0 +1,156 @@
+name: CI — Python SDK
+
+# `on: pull_request` (NOT `pull_request_target`) so fork PRs run in their fork's
+# permission context and cannot access repo secrets. This workflow declares no
+# secrets anyway — it must remain hermetic.
+on:
+  pull_request:
+    paths:
+      - 'packages/python/**'
+      - '.github/workflows/ci-python.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/python/**'
+      - '.github/workflows/ci-python.yml'
+
+# Least-privilege at the workflow level.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-python-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest + newest supported. 3.9 catches any syntax/runtime construct
+        # that would break the floor version.
+        python-version: ['3.9', '3.13']
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      # Pinned to commit SHA (not @v4) so a mutable tag swap cannot affect us.
+      - name: Checkout (no persisted credentials)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Credential-paste scan (sk_test/sk_live/whsec)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          matches=$(grep -rEn 'sk_(test|live)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}' \
+                 --include='*.py' --include='*.toml' --include='*.cfg' \
+                 --include='*.md' --include='*.yml' \
+                 packages/python/ .github/ 2>/dev/null \
+             | grep -v '<your-' | grep -v 'sk_test_unit_key' | grep -v 'sk_test_should_be_ignored' || true)
+          if [ -n "$matches" ]; then
+            echo "::error::Credential-shaped string committed."
+            echo "$matches"
+            exit 1
+          fi
+          echo "No credential-shaped strings found."
+
+      - name: Forbid large files (>5 MB)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          big=$(find packages/python -type f -size +5M \
+            -not -path '*/.venv/*' \
+            -not -path '*/dist/*' \
+            -not -path '*/.git/*' 2>/dev/null || true)
+          if [ -n "$big" ]; then
+            echo "::error::Files >5 MB committed:"
+            echo "$big"
+            exit 1
+          fi
+
+      - name: Forbid setup.py / install-time code
+        run: |
+          set -euo pipefail
+          if [ -f setup.py ] || [ -f setup.cfg ]; then
+            echo "::error::setup.py/setup.cfg present — declarative pyproject only (no install-time code)."
+            exit 1
+          fi
+          echo "No setup.py / setup.cfg — declarative build only."
+
+      - name: Install (pinned dev extras)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]'
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Type check (mypy --strict)
+        run: mypy --strict src
+
+      - name: Unit tests
+        run: pytest
+
+      - name: Build wheel + sdist
+        run: python -m build
+
+      - name: Verify artifact (allowlist + size caps)
+        run: python scripts/verify_artifact.py
+
+      - name: Examples compile
+        run: python -m compileall -q examples
+
+      # Audit ONLY platico's runtime dependency closure — NOT the CI toolchain.
+      # We extract `Requires-Dist` (dev extras excluded) from the built wheel and
+      # audit exactly that set. platico declares ZERO runtime deps, so the audit
+      # set is empty and passes deterministically; if a runtime dep is ever
+      # added it gets audited from PyPI. (Auditing a whole venv instead would
+      # flag advisories in pip/pip-audit's own deps — toolchain noise, not ours.)
+      - name: pip-audit (runtime dependency closure)
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit==2.7.3
+          python - <<'PY'
+          import glob, zipfile, email
+          whl = sorted(glob.glob("dist/*.whl"))[-1]
+          with zipfile.ZipFile(whl) as z:
+              meta = [n for n in z.namelist() if n.endswith(".dist-info/METADATA")][0]
+              msg = email.message_from_bytes(z.read(meta))
+          runtime = [
+              d for d in (msg.get_all("Requires-Dist") or [])
+              if "extra ==" not in d and "; extra" not in d
+          ]
+          with open("runtime-reqs.txt", "w") as f:
+              f.write("\n".join(runtime))
+          print("Runtime dependencies:", runtime or "(none)")
+          PY
+          pip-audit --strict -r runtime-reqs.txt
+
+  # Single aggregate gate. Branch protection on `main` requires a check named
+  # `test`; the matrix above reports as `unit (3.9)` / `unit (3.13)`, which would
+  # never satisfy that exact name. This job depends on the whole matrix and emits
+  # the `test` check, so a Python-only PR can satisfy the required check without
+  # weakening the ruleset. (The Node workflow emits its own `test` for node PRs.)
+  test:
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: ${{ always() }}
+    steps:
+      - name: Require the Python matrix to pass
+        run: |
+          if [ "${{ needs.unit.result }}" != "success" ]; then
+            echo "::error::Python unit matrix did not pass (result=${{ needs.unit.result }})."
+            exit 1
+          fi
+          echo "All Python checks (3.9 + 3.13) passed."
